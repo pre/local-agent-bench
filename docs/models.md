@@ -11,6 +11,8 @@
 
 The new configurations use `-lm none` (resident load, recommended on Strix Halo), port 8090, context 131072 and the image of `qwen38-base.toml`. The comments of each file give the source of each value. A unit test checks that each flag of each configuration is in the help text of llama-server build 12531 (`tests/llama-server-help-build12531.txt`). When the help text names the values of a flag (for example `-fa`, `-lm`, `-ctk`, `--reasoning-effort`, `--spec-type`), the value must be one of them. A flag with the placeholder `N` also accepts a number. The test also checks that the `model_file` of each new configuration is a file of `download/models.tsv`.
 
+A file `<name>-vulkan.toml` runs `<name>.toml` on the Vulkan (RADV) image `vulkan-radv_20261119T014907`. This image comes from the same build run as the ROCm image (llama.cpp build 12531, commit e4b620af1). A unit test checks that the image is the only difference. Vulkan variants: `qwen38-base-vulkan.toml`, `qwen38-iq4-xs-vulkan.toml` and `qwen3-coder-next-vulkan.toml`.
+
 ## Download
 
 ```sh

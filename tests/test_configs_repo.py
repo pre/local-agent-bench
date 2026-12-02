@@ -171,6 +171,15 @@ def test_gpt_oss_sysmsg_changes_only_the_chat_template():
     assert sysmsg.client == plain.client
 
 
+@pytest.mark.parametrize("path", sorted(CONFIGS.glob("*-vulkan.toml")), ids=lambda p: p.name)
+def test_vulkan_variant_changes_only_the_image(path):
+    vulkan, rocm = load_config(path), load_config(CONFIGS / path.name.replace("-vulkan", ""))
+
+    assert vulkan.server.managed.image != rocm.server.managed.image
+    assert replace(vulkan.server, managed=replace(vulkan.server.managed, image=rocm.server.managed.image)) == rocm.server
+    assert vulkan.client == rocm.client
+
+
 HELP = (Path(__file__).parent / "llama-server-help-build12531.txt").read_text()
 NUMBER = re.compile(r"-?\d+(\.\d+)?")
 
