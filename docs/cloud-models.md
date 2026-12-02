@@ -26,7 +26,7 @@ model = "Claude-Sonnet-5-5"             # the model ID for all Claude Code model
 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1"
 
 [client.secrets]                        # secret values, read at run time
-from_profile = "~/.config/claude-code/profiles/llm-gw.sh"
+from_profile = "~/.config/claude-code/profiles/gw.sh"
 names = ["ANTHROPIC_API_KEY", "ANTHROPIC_CUSTOM_HEADERS"]
 ```
 

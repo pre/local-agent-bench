@@ -19,5 +19,5 @@ API_FORCE_IDLE_TIMEOUT = "1"
 CLAUDE_BYTE_STREAM_IDLE_TIMEOUT_MS = "90000"
 
 [client.secrets]
-from_profile = "~/.config/claude-code/profiles/llm-gw.sh"
+from_profile = "~/.config/claude-code/profiles/gw.sh"
 names = ["ANTHROPIC_API_KEY", "ANTHROPIC_CUSTOM_HEADERS"]
