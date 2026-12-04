@@ -7,10 +7,11 @@
 | `--tier quick` | Tasks with `quick = true` | 1 |
 | `--tier base` | Tasks without `hard = true` | 1 |
 | `--tier hard` | Tasks with `hard = true` | 1 |
+| `--tier hard-pyrust` | Tasks with `hard = true` and the language `python` or `rust` (see [Hybrid comparison](hybrid-comparison.md)) | 1 |
 | `--tier full` | All tasks | 3 |
 | No `--tier` | All tasks | 1 |
 
-`--task` (can repeat) and `--reps` replace the values of the tier.
+`--task` (can repeat) and `--reps` replace the values of the tier. `--reps 0` runs no trials: the harness starts the server, runs the probes of `--probe` and stops the server. It needs `--probe`.
 
 - `--config` can repeat. The configurations run one after the other, each with its own run directory and its own server: the harness stops server A before it starts server B. A server error stops only the run of that configuration, and the exit code is then 1. The memory guard also stops only the run of its configuration, and the exit code is then 3 (see [Exit codes](#exit-codes)). `--out` is permitted with one `--config` only.
 - The selfcheck runs once for each agent image before the first configuration.

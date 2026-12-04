@@ -176,6 +176,46 @@ def test_task_and_reps_override_the_tier(two_tasks, fake):
     assert trial_dirs(out) == ["t2-r1", "t2-r2"]
 
 
+@pytest.fixture
+def language_tasks(root):
+    for task_id, language, hard in [("hp", "python", True), ("hr", "rust", True), ("hg", "go", True),
+                                    ("bp", "python", False)]:
+        toml = TASK_TOML.format(id=task_id).replace('"go"', f'"{language}"')
+        make_task(root / "tasks", task_id, toml.replace("quick = true", f"quick = false\nhard = {str(hard).lower()}"))
+        (root / "tasks" / task_id / "solution" / "fixed.txt").write_text("")
+    return root
+
+
+def test_tier_hard_pyrust_selects_the_hard_python_and_rust_tasks(language_tasks, fake):
+    out = language_tasks / "o"
+
+    assert run(language_tasks, "--config", str(language_tasks / "c.toml"), "--tier", "hard-pyrust",
+               "--out", str(out)) == 0
+
+    assert trial_dirs(out) == ["hp-r1", "hr-r1"]
+
+
+def test_reps_0_needs_a_probe(root, fake, capsys):
+    assert run(root, "--config", str(root / "c.toml"), "--reps", "0") == 2
+    assert "--reps 0" in capsys.readouterr().err
+
+
+def test_resume_refuses_reps_0(root, fake, capsys):
+    assert run(root, "--resume", str(root / "o"), "--reps", "0") == 2
+    assert "--resume takes the configuration, tasks and repetitions" in capsys.readouterr().err
+
+
+def test_interrupt_before_run_json_keeps_reps_0_in_the_command(root, fake, monkeypatch, capsys):
+    def interrupt(*args, **kw):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(ExternalServer, "__enter__", interrupt)
+    out = root / "o"
+
+    assert run(root, "--config", str(root / "c.toml"), "--out", str(out), "--reps", "0", "--probe", "speed") == 130
+    assert f"--out {out} --reps 0 --probe speed" in capsys.readouterr().err
+
+
 def test_several_configs_run_one_after_the_other(root, fake, monkeypatch):
     monkeypatch.setattr(cli, "DEFAULT_OUT", root / "evidence")
     (root / "d.toml").write_text((root / "c.toml").read_text().replace('"local-test"', '"other"'))

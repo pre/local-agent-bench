@@ -1,0 +1,9 @@
+# qwen38-27b-q4.toml with the DFlash2 draft model of z-lab (Q4_K_M, revision 2d9571f8)
+# and at most 7 draft tokens. Part of the comparison set (docs/hybrid-comparison.md).
+# The download group qwen3.8-27b-q4 also has the draft file.
+base = "qwen38-27b-q4.toml"
+name = "qwen38-27b-q4-dflash2"
+
+[server.draft]
+model_file = "Qwen3.8-27B-DFlash2-Q4_K_M.gguf"
+args = { --spec-type = "draft-dflash2", --spec-draft-n-max = 7 }

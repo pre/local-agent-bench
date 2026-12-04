@@ -1,0 +1,8 @@
+# ornith-35b.toml on the Vulkan (RADV) backend in place of ROCm. The image is from the same
+# build run as the ROCm image (llama.cpp build 12531, commit e4b620af1), thus the
+# backend is the only difference.
+base = "ornith-35b.toml"
+name = "ornith-35b-vulkan"
+
+[server]
+image = "docker.io/kyuz0/amd-strix-halo-toolboxes@sha256:12026042cb459b1b78039c5f44c311429d6b4a848acd407b5202152a5195cb2a"  # vulkan-radv_20261119T014907

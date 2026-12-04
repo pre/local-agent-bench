@@ -117,6 +117,14 @@ MODELS = {
         "-m /models/UD-IQ2_XXS/GLM-5.3-Flash-UD-IQ2_XXS-00001-of-00004.gguf --alias glm-5.3-flash"
         " -ngl all -fa on -lm none -np 1 -ub 512 -ctk q8_0 -ctv q8_0 -cram 0 -ctxcp 4"
         " --jinja --reasoning-effort high --temp 1.0 --top-p 0.95"),
+    "qwen38-27b-q4.toml": (
+        "-m /models/Qwen3.8-27B-UD-Q4_K_XL.gguf --alias qwen3.8-27b"
+        " -ngl all -fa on -lm none -np 1 --jinja --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0"
+        " --chat-template-file /run/chat-template.jinja"),
+    "ornith-35b.toml": (
+        "-m /models/Ornith-1.5-35B-Q4_K_M.gguf --alias ornith-1.5-35b"
+        " -ngl all -fa on -lm none -np 1 --jinja --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0"
+        " --chat-template-file /run/chat-template.jinja"),
 }
 
 
@@ -160,6 +168,23 @@ def test_only_glm_needs_a_clean_gpu():
 
 def test_qwen38_27b_uses_the_patched_template():
     assert load_config(CONFIGS / "qwen38-27b.toml").server.managed.chat_template == "templates/qwen38-flash-next.jinja"
+
+
+def test_dflash2_variant_adds_only_the_draft_model():
+    plain, dflash2 = "qwen38-27b-q4.toml", "qwen38-27b-q4-dflash2.toml"
+    managed = load_config(CONFIGS / dflash2).server.managed
+
+    assert args_of(plain) - args_of(dflash2) == set()
+    assert args_of(dflash2) - args_of(plain) == {("-md", "/models/Qwen3.8-27B-DFlash2-Q4_K_M.gguf"),
+                                                  ("--spec-type", "draft-dflash2"), ("--spec-draft-n-max", "7")}
+    assert (managed.models_dir.name, managed.draft.model_file) in download_list()
+
+
+def test_ornith_uses_the_patched_template():
+    template = load_config(CONFIGS / "ornith-35b.toml").server.managed.chat_template
+
+    assert template == "templates/ornith-1.5-35b.jinja"
+    assert (ROOT / template).is_file()
 
 
 def test_gpt_oss_sysmsg_changes_only_the_chat_template():

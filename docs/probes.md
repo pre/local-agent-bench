@@ -8,7 +8,7 @@ just probe configs/qwen38-external.toml --kind speed --target 1000 --target 2300
 
 ## Probes in a run
 
-`run --probe speed|protocol|all` sends the probes to the server of each run after the server is healthy and before the first trial. The files go to `<run-dir>/probes/`, so `report <run-dir>` shows them. The speed probe of a run uses the targets 1000 and 23000 tokens. `--probe-target N` (can repeat) gives other targets.
+`run --probe speed|protocol|all` sends the probes to the server of each run after the server is healthy and before the first trial. The files go to `<run-dir>/probes/`, so `report <run-dir>` shows them. The speed probe of a run uses the targets 1000 and 23000 tokens. `--probe-target N` (can repeat) gives other targets. With `--reps 0` the run has only the probes, for example `just run configs/qwen38-27b-q4-vulkan.toml --probe all --reps 0`. The `probe` command does not start a managed server.
 
 The memory sampler runs during the probes and writes `probes/memory.csv` and `probes/memory.json`. A long prompt fills the context, thus a probe can use more GTT than the trials. The GTT peak of the report includes the probes.
 

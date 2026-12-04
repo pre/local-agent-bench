@@ -1,0 +1,15 @@
+# Qwen3.8-27B (dense), UD-Q4_K_XL of unsloth, revision 4af51b35, with no speculative
+# decoding. Part of the comparison set (docs/hybrid-comparison.md): the model file of a
+# plain decode measurement on another machine.
+# Download: just download-model qwen3.8-27b-q4. License: Apache 2.0.
+# Expected GTT: 26343 MiB used with the desktop, the peak of a probe run (measured).
+base = "qwen38-27b.toml"
+name = "qwen38-27b-q4"
+
+[server]
+models_dir = "~/models/qwen3.8-27b-q4"
+model_file = "Qwen3.8-27B-UD-Q4_K_XL.gguf"
+
+[server.args]
+--spec-type = false            # no MTP of the base file
+--spec-draft-n-max = false

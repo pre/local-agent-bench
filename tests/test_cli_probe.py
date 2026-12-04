@@ -42,6 +42,19 @@ def test_probe_protocol_writes_the_file_before_the_trials(root, fake, llama):
     assert (out / "t1-r1" / "result.json").exists()
 
 
+def test_reps_0_runs_the_probes_and_no_trial(root, fake, llama, capsys):
+    out = root / "o"
+
+    assert run(root, "--config", str(root / "c.toml"), "--out", str(out), "--probe", "speed",
+               "--probe-target", "1000", "--reps", "0") == 0
+
+    assert json.loads((out / "probes" / "speed.json").read_text())["results"][0]["target_tokens"] == 1000
+    assert json.loads((out / "run.json").read_text())["tasks"] == []
+    assert not list(out.glob("*/result.json"))
+    assert cli.main(["report", str(out)]) == 0
+    assert "decode" in capsys.readouterr().out
+
+
 def test_probe_all_runs_protocol_first_then_speed(root, fake, llama):
     out = root / "o"
 

@@ -24,11 +24,12 @@ from .trial import RunContext, execute_run, log, make_run_id, start_run, utc_now
 
 DEFAULT_OUT = Path.home() / "daybook-evidence" / "local-llm" / "eval"
 GUARD_EXIT = 3  # the memory guard stopped the run of a configuration
-TIER_REPS = {"quick": 1, "base": 1, "hard": 1, "full": 3}
+TIER_REPS = {"quick": 1, "base": 1, "hard": 1, "hard-pyrust": 1, "full": 3}
 TIER_TASKS = {
     "quick": lambda task: task.quick,
     "base": lambda task: not task.hard,
     "hard": lambda task: task.hard,
+    "hard-pyrust": lambda task: task.hard and task.language in ("python", "rust"),
     "full": lambda task: True,
 }
 
@@ -63,9 +64,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
                         help="continue a run: run the trials that have no result.json")
     p.add_argument("--tier", choices=TIER_REPS, help="quick: tasks with quick = true, 1 repetition. "
                    "base: tasks without hard = true, 1 repetition. hard: tasks with hard = true, 1 repetition. "
+                   "hard-pyrust: the hard Python and Rust tasks, 1 repetition. "
                    "full: all tasks, 3 repetitions (default: all tasks, 1 repetition)")
     p.add_argument("--task", action="append", dest="tasks", help="task ID, can repeat (default: from the tier)")
-    p.add_argument("--reps", type=int, help="repetitions (default: from the tier)")
+    p.add_argument("--reps", type=int, help="repetitions (default: from the tier). 0: no trials, only the probes")
     p.add_argument("--out", type=Path, help=f"run directory, one --config only (default: {DEFAULT_OUT}/<run-id>)")
     p.add_argument("--replace", action="store_true",
                    help=f"remove a {MANAGED_CONTAINER} container that an earlier run of the harness left")
@@ -152,12 +154,16 @@ def new_plans(args: argparse.Namespace) -> list[RunPlan]:
     tasks = find_tasks(args.root / "tasks", args.tasks)
     if args.tier and not args.tasks:
         tasks = [t for t in tasks if TIER_TASKS[args.tier](t)]
-    reps = args.reps or TIER_REPS.get(args.tier, 1)
+    reps = TIER_REPS.get(args.tier, 1) if args.reps is None else args.reps
+    if reps == 0:
+        if not args.probe:
+            raise ConfigError("--reps 0 runs no trials, so it needs --probe")
+        tasks = []
     return [RunPlan(load_config(path), tasks, reps, args.out) for path in args.configs]
 
 
 def resume_plan(args: argparse.Namespace) -> RunPlan:
-    if args.tier or args.tasks or args.reps or args.out:
+    if args.tier or args.tasks or args.reps is not None or args.out:
         raise ConfigError("--resume takes the configuration, tasks and repetitions from run.json")
     run_file = args.resume / "run.json"
     if not run_file.is_file():
@@ -251,7 +257,7 @@ def next_command(plan: RunPlan, args: argparse.Namespace, out_dir: Path) -> str:
         options += ["--tier", args.tier]
     for task in args.tasks or []:
         options += ["--task", task]
-    if args.reps:
+    if args.reps is not None:
         options += ["--reps", args.reps]
     if args.probe:
         options += ["--probe", args.probe]
