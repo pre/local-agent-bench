@@ -57,4 +57,4 @@ R12. Output of `render`. For each group, in the order of R2:
   - One line for each snapshot of the group, in the order of R3: `keep <id> <time> <reasons joined with ,>` or `remove <id> <time>`. The time is in the format of the snapshot list, at the offset of the policy (`Z` when the offset is 0).
   - An empty line.
 
-  The last line is `kept <K>, removed <R>` with the counts of all groups.
+  The last line is `kept <K>, removed <R>` with the counts of all groups. Each line ends with `\n`, also the last line. Thus the text of `render` ends with `\n`.
