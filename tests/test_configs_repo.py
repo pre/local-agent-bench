@@ -146,13 +146,31 @@ def download_list() -> set[tuple[str, str]]:
     return {(row[0], row[4]) for row in rows}
 
 
+QWEN4 = ["qwen4-35b-a3b-q4.toml", "qwen4-35b-a3b-q8.toml"]
+
+
 def test_model_directories_follow_the_download_list():
-    dirs = {load_config(CONFIGS / name).server.managed.models_dir.name for name in MODELS}
+    dirs = {load_config(CONFIGS / name).server.managed.models_dir.name for name in [*MODELS, *QWEN4]}
 
     assert dirs == {model for model, _ in download_list()}
 
 
-@pytest.mark.parametrize("name", MODELS)
+def test_qwen4_q8_changes_only_the_model_file():
+    q4, q8 = args_of("qwen4-35b-a3b-q4.toml"), args_of("qwen4-35b-a3b-q8.toml")
+
+    assert q4 - q8 == {("-m", "/models/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf")}
+    assert q8 - q4 == {("-m", "/models/UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf")}
+
+
+def test_qwen38_b13058_changes_only_the_image():
+    old, new = (load_config(CONFIGS / name) for name in ("qwen38-iq4-xs-vulkan.toml", "qwen38-iq4-xs-vulkan-b13058.toml"))
+
+    assert new.server.managed.image == load_config(CONFIGS / "qwen4-35b-a3b-q4.toml").server.managed.image
+    assert replace(new.server, managed=replace(new.server.managed, image=old.server.managed.image)) == old.server
+    assert new.client == old.client
+
+
+@pytest.mark.parametrize("name", [*MODELS, *QWEN4])
 def test_model_file_is_a_file_of_the_download_list(name):
     managed = load_config(CONFIGS / name).server.managed
 

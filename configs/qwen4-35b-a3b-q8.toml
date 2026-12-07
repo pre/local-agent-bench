@@ -1,0 +1,6 @@
+# qwen4-35b-a3b-q4.toml with UD-Q8_K_XL. The n-gram table of this quant is Q8_0 (21.8 GB).
+base = "qwen4-35b-a3b-q4.toml"
+name = "qwen4-35b-a3b-q8"
+
+[server]
+model_file = "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf"

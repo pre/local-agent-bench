@@ -44,6 +44,24 @@ def test_ornith_template_only_adds_the_branch_for_a_later_system_message():
     assert [line[2:] for line in diff if line.startswith("+ ")] == ORNITH_ADDED
 
 
+# tokenizer.chat_template of unsloth/Qwen4-35B-A3B-GGUF, revision 85a51187.
+QWEN4_EMBEDDED = Path(__file__).parent / "qwen4-35b-a3b-embedded-template.jinja"
+
+
+def test_qwen4_template_only_maps_the_effort_values_of_claude_code():
+    embedded = QWEN4_EMBEDDED.read_text().splitlines(keepends=True)
+    patched = (ROOT / "templates" / "qwen4-35b-a3b.jinja").read_text().splitlines(keepends=True)
+
+    diff = list(difflib.ndiff(embedded, patched))
+    added = "".join(line[2:] for line in diff if line.startswith("+ "))
+
+    assert [line for line in diff if line.startswith("- ")] == []
+    assert patched[patched.index(added.splitlines(keepends=True)[0]) - 1] == \
+        "{%- set reasoning_effort = reasoning_effort | default(none) -%}\n"
+    for sent, used in [("max", "xhigh"), ("medium", "high"), ("minimal", "low")]:
+        assert f"reasoning_effort == '{sent}' -%}}\n    {{%- set reasoning_effort = '{used}'" in added
+
+
 def test_gpt_oss_template_only_adds_the_branch_for_a_later_system_message():
     # keepends: a newline after the last line of the template is also a difference.
     embedded = GPT_OSS_EMBEDDED.read_text().splitlines(keepends=True)

@@ -1,0 +1,48 @@
+# Qwen4-35B-A3B (mixture of experts, 3B active parameters, architecture qwen4), UD-Q4_K_XL
+# of unsloth, revision 85a51187. Download: just download-model qwen4-35b-a3b. License: Apache 2.0.
+# The second file (11.5 GB) holds only the n-gram table (per-layer embeddings, IQ4_NL).
+# -lzm on reads its rows from disk on demand, as for Qwen3.8-Flash-Next.
+#
+# Image: llama.cpp build 13058 (commit f10ff3b6a), Vulkan (RADV). Qwen4 needs a build that
+# has PR 33626 (merged 2026-12-03). Build 12531 of the other configurations does not have it.
+# MTP: the head is in the model file, so there is no -md. Unsloth found depth 2 the fastest.
+# KV cache: f16 (default). The hybrid attention of Qwen4 has a small cache.
+#
+# Chat template: templates/qwen4-35b-a3b.jinja. The embedded template accepts the reasoning
+# effort xhigh, high, low and off. The patched template maps max to xhigh, medium to high
+# and minimal to low. Claude Code sends "high", the default of the model.
+name = "qwen4-35b-a3b-q4"
+
+[server]
+mode = "managed"
+image = "docker.io/kyuz0/amd-strix-halo-toolboxes@sha256:b92ecaabee389e8137e66530f7a6ae9a46fdb10932313552352ab754248b8880"  # vulkan-radv_20261207T072107
+models_dir = "~/models/qwen4-35b-a3b"
+model_file = "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+model = "qwen4-35b-a3b"
+context_tokens = 131072
+chat_template = "templates/qwen4-35b-a3b.jinja"
+api_key_file = "~/.config/llama-server/api-key"
+port = 8090
+gtt_max_used_mib = 12288
+
+[server.args]
+-ngl = "all"
+-fa = "on"
+-np = 1
+-lzm = "on"                    # read the n-gram table from disk on demand
+--jinja = true
+--temp = 1.0                   # model card, thinking mode
+--top-p = 0.95
+--top-k = 20
+--min-p = 0.0
+--spec-type = "draft-mtp"      # the MTP head in the model file, no -md
+--spec-draft-n-max = 2
+
+[client]
+image = "localhost/llm-eval-agent:latest"
+config_dir = "client-config"
+
+[client.env]
+CLAUDE_CODE_ATTRIBUTION_HEADER = "0"
+CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1"
+CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS = "1"

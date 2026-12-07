@@ -1,0 +1,8 @@
+# qwen38-iq4-xs-vulkan.toml with the image of the Qwen4 configurations (llama.cpp build 13058,
+# commit f10ff3b6a, Vulkan RADV). The llama.cpp build is the only difference. This run
+# separates the effect of the build from the effect of the model in a comparison with Qwen4.
+base = "qwen38-iq4-xs-vulkan.toml"
+name = "qwen38-iq4-xs-vulkan-b13058"
+
+[server]
+image = "docker.io/kyuz0/amd-strix-halo-toolboxes@sha256:b92ecaabee389e8137e66530f7a6ae9a46fdb10932313552352ab754248b8880"  # vulkan-radv_20261207T072107
