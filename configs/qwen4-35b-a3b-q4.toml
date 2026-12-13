@@ -37,6 +37,10 @@ gtt_max_used_mib = 12288
 --min-p = 0.0
 --spec-type = "draft-mtp"      # the MTP head in the model file, no -md
 --spec-draft-n-max = 2
+# The model sometimes samples <|endoftext|> (248044) in the middle of its thinking. llama-server
+# ends the turn on it, and Claude Code ends the session after two such thinking-only responses.
+# -inf is refused for an end-of-generation token when a grammar is set (tool calls), thus -100.
+--logit-bias = "248044-100"
 
 [client]
 image = "localhost/llm-eval-agent:latest"
