@@ -147,10 +147,11 @@ def download_list() -> set[tuple[str, str]]:
 
 
 QWEN4 = ["qwen4-35b-a3b-q4.toml", "qwen4-35b-a3b-q8.toml"]
+MUSE = "muse-glimmer-nvfp4.toml"
 
 
 def test_model_directories_follow_the_download_list():
-    dirs = {load_config(CONFIGS / name).server.managed.models_dir.name for name in [*MODELS, *QWEN4]}
+    dirs = {load_config(CONFIGS / name).server.managed.models_dir.name for name in [*MODELS, *QWEN4, MUSE]}
 
     assert dirs == {model for model, _ in download_list()}
 
@@ -170,7 +171,7 @@ def test_qwen38_b13058_changes_only_the_image():
     assert new.client == old.client
 
 
-@pytest.mark.parametrize("name", [*MODELS, *QWEN4])
+@pytest.mark.parametrize("name", [*MODELS, *QWEN4, MUSE])
 def test_model_file_is_a_file_of_the_download_list(name):
     managed = load_config(CONFIGS / name).server.managed
 
@@ -188,13 +189,16 @@ def test_qwen38_27b_uses_the_patched_template():
     assert load_config(CONFIGS / "qwen38-27b.toml").server.managed.chat_template == "templates/qwen38-flash-next.jinja"
 
 
-def test_dflash2_variant_adds_only_the_draft_model():
-    plain, dflash2 = "qwen38-27b-q4.toml", "qwen38-27b-q4-dflash2.toml"
+@pytest.mark.parametrize("plain, dflash2, draft_file, n_max", [
+    ("qwen38-27b-q4.toml", "qwen38-27b-q4-dflash2.toml", "Qwen3.8-27B-DFlash2-Q4_K_M.gguf", "7"),
+    (MUSE, "muse-glimmer-nvfp4-dflash2.toml", "dflash/dflash-Muse-Glimmer-1.5-30B-NVFP4.gguf", "6"),
+])
+def test_dflash2_variant_adds_only_the_draft_model(plain, dflash2, draft_file, n_max):
     managed = load_config(CONFIGS / dflash2).server.managed
 
     assert args_of(plain) - args_of(dflash2) == set()
-    assert args_of(dflash2) - args_of(plain) == {("-md", "/models/Qwen3.8-27B-DFlash2-Q4_K_M.gguf"),
-                                                  ("--spec-type", "draft-dflash2"), ("--spec-draft-n-max", "7")}
+    assert args_of(dflash2) - args_of(plain) == {("-md", f"/models/{draft_file}"),
+                                                  ("--spec-type", "draft-dflash2"), ("--spec-draft-n-max", n_max)}
     assert (managed.models_dir.name, managed.draft.model_file) in download_list()
 
 

@@ -1,0 +1,44 @@
+# Muse-Glimmer-1.5-30B (dense, architecture muse-glimmer), NVFP4 of unsloth, revision
+# 3fd47b68, with no speculative decoding. The comparison run for muse-glimmer-nvfp4-dflash2.toml.
+# Download: just download-model muse-glimmer-1.5-30b. License: Apache 2.0.
+#
+# Image: llama.cpp build 13742 (commit 52fa5cbd2), Vulkan (RADV). Muse Glimmer 1.5 tool calls
+# need the parser of PR 35283 (merged 2026-12-21). Build 13058 of the Qwen4 configurations
+# does not have it.
+# KV cache: f16 (default).
+#
+# Chat template: the embedded template. It writes a system message after the first message at
+# its position. It accepts the reasoning effort xhigh (the default), high, medium and low, and
+# raises an error for max and minimal. Claude Code sends "high".
+name = "muse-glimmer-nvfp4"
+
+[server]
+mode = "managed"
+image = "docker.io/kyuz0/amd-strix-halo-toolboxes@sha256:d16e77f3e1572ad803690314cd77f51b5934d26027bb464906361ac11a1a0383"  # vulkan-radv_20261228T054025
+models_dir = "~/models/muse-glimmer-1.5-30b"
+model_file = "Muse-Glimmer-1.5-30B-NVFP4.gguf"
+model = "muse-glimmer-1.5-30b"
+context_tokens = 131072
+api_key_file = "~/.config/llama-server/api-key"
+port = 8090
+gtt_max_used_mib = 12288
+
+[server.args]
+-ngl = "all"
+-fa = "on"
+-lm = "none"                   # resident load, recommended on Strix Halo (kyuz0)
+-np = 1
+--jinja = true
+--temp = 1.0                   # model card
+--top-p = 0.95
+--top-k = 64
+
+[client]
+image = "localhost/llm-eval-agent:latest"
+config_dir = "client-config"
+
+[client.env]
+CLAUDE_CODE_ATTRIBUTION_HEADER = "0"
+CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1"
+CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS = "1"
+CLAUDE_CODE_EFFORT_LEVEL = "high"
