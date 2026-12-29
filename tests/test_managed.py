@@ -73,7 +73,8 @@ def write_config(repo: Path, url: str | None = None, timeout: int = 5, **replace
     text = CONFIG.format(models=repo.parent / "models", key=repo.parent / "key", port=port, timeout=timeout)
     for old, new in replace.items():
         text = text.replace(old, new)
-    path = repo / "c.toml"
+    path = repo / "configs" / "c.toml"
+    path.parent.mkdir(exist_ok=True)
     path.write_text(text)
     return path
 
@@ -138,7 +139,7 @@ def test_life_cycle(repo, http_server):
     assert info["image"] == "example.org/llama@sha256:abc"
     assert info["image_digest"] == "sha256:serverdigest"
     assert info["llama_server_version"] == "version: 1.0.0-dev (build 12531, commit e4b620af1)"
-    assert info["llama_server_args"] == llama_server_args(load_config(repo / "c.toml").server)
+    assert info["llama_server_args"] == llama_server_args(load_config(repo / "configs" / "c.toml").server)
     assert info["podman_args"] == run
     assert info["model_files"] == [{"name": "q4/m-00001-of-00002.gguf", "bytes": 10},
                                    {"name": "q4/m-00002-of-00002.gguf", "bytes": 20}]
@@ -302,6 +303,14 @@ def test_missing_chat_template(repo):
 
     with pytest.raises(ServerError, match="t.jinja"):
         managed(repo, FakePodman()).__enter__()
+
+
+def test_template_comes_from_the_repository_of_the_configuration(repo, tmp_path, http_server):
+    cfg = load_config(write_config(repo, url=http_server)).server
+
+    with open_server(cfg, tmp_path / "scratch", podman=FakePodman(), root=tmp_path / "other", out_dir=repo / "run",
+                     gtt_used=lambda: 500, gtt_total=lambda: 100000, mem_available=lambda: 50000) as server:
+        assert f"{repo / 'templates' / 't.jinja'}:/run/chat-template.jinja:ro" in server.info["podman_args"]
 
 
 def test_failed_remove_is_reported(repo, http_server, capsys):

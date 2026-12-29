@@ -46,7 +46,8 @@ class ManagedConfig:
     port: int  # host port on 127.0.0.1
     args: Args = field(default_factory=dict)
     draft: DraftConfig | None = None
-    chat_template: str | None = None  # below templates/ of the repository
+    chat_template: str | None = None  # below templates/ of the repository of the configuration file
+    chat_template_file: Path | None = None  # its absolute path
     gtt_max_used_mib: int = 12288
     gtt_min_margin_mib: int = 4096  # the server stops when GTT total minus GTT used is less
     mem_available_min_mib: int = 2048  # the server stops when MemAvailable is less. 0: no limit
@@ -105,7 +106,7 @@ def load_config(path: Path) -> Config:
         name=raw.get("name", path.stem),
         path=path,
         sha256=_sha256(raw),
-        server=_server(raw.get("server", {})),
+        server=_server(raw.get("server", {}), path.parent.parent),
         client=_client(raw.get("client", {})),
         raw=raw,
     )
@@ -144,7 +145,7 @@ def _sha256(raw: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
-def _server(raw: dict[str, Any]) -> ServerConfig:
+def _server(raw: dict[str, Any], repo: Path) -> ServerConfig:
     mode = _require(raw, "server.", "mode")
     if mode not in ("external", "managed", "remote"):
         raise ConfigError(f"server.mode must be 'external', 'managed' or 'remote', not {mode!r}")
@@ -158,7 +159,7 @@ def _server(raw: dict[str, Any]) -> ServerConfig:
     if mode == "external":
         server = ServerConfig(**values, url=_require(raw, "server.", "url"), container=raw.get("container"))
     else:
-        managed = _managed(raw)
+        managed = _managed(raw, repo)
         server = ServerConfig(**values, url=f"http://127.0.0.1:{managed.port}", container=MANAGED_CONTAINER,
                               managed=managed)
     if server.agent_network != PROXY and not server.agent_url:
@@ -176,7 +177,7 @@ def _remote(raw: dict[str, Any]) -> ServerConfig:
                         ca_file=Path(raw.get("ca_file", CA_FILE)).expanduser())
 
 
-def _managed(raw: dict[str, Any]) -> ManagedConfig:
+def _managed(raw: dict[str, Any], repo: Path) -> ManagedConfig:
     for key in ("image", "models_dir", "model_file", "port"):
         _require(raw, "server.", key)
     if "@sha256:" not in raw["image"]:
@@ -195,6 +196,7 @@ def _managed(raw: dict[str, Any]) -> ManagedConfig:
             raise ConfigError(f"server.{key} must be an integer (MiB), not {raw[key]!r}")
     values = {key: raw[key] for key in MANAGED_KEYS & raw.keys() & ManagedConfig.__dataclass_fields__.keys()}
     values["models_dir"] = Path(raw["models_dir"]).expanduser()
+    values["chat_template_file"] = repo / template if template else None
     values["draft"] = DraftConfig(draft["model_file"], draft.get("args", {})) if draft.get("model_file") else None
     return ManagedConfig(**values)
 

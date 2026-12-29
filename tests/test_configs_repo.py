@@ -12,7 +12,8 @@ from llm_eval.server import llama_server_args
 ROOT = Path(__file__).resolve().parents[1]
 CONFIGS = ROOT / "configs"
 
-# The command line of the server llama-qwen38 (just up-mtp of ~/dev/local-llm/llama-server).
+# The command line of the server llama-qwen38 at the first evaluation (2026-11-19). The server in use
+# has its own configuration file now, see docs/configuration.md.
 LLAMA_QWEN38 = (
     "--host 0.0.0.0 --port 8080 --api-key-file /run/api-key"
     " -m /models/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf --alias qwen3.8-flash-next"
@@ -214,7 +215,8 @@ def test_gpt_oss_sysmsg_changes_only_the_chat_template():
 
     assert sysmsg.server.managed.chat_template == "templates/gpt-oss-120b.jinja"
     assert (ROOT / sysmsg.server.managed.chat_template).is_file()
-    assert replace(sysmsg.server, managed=replace(sysmsg.server.managed, chat_template=None)) == plain.server
+    assert replace(sysmsg.server, managed=replace(sysmsg.server.managed, chat_template=None,
+                                                          chat_template_file=None)) == plain.server
     assert sysmsg.client == plain.client
 
 

@@ -35,7 +35,7 @@ models_dir = "~/models/qwen3.8-flash-next"   # mounted read-only at /models
 model_file = "UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf"  # below models_dir
 model = "qwen3.8-flash-next"                 # --alias, and the model ID for Claude Code
 context_tokens = 131072                      # -c, and CLAUDE_CODE_MAX_CONTEXT_TOKENS
-chat_template = "templates/qwen38-flash-next.jinja"  # optional, a file below templates/
+chat_template = "templates/qwen38-flash-next.jinja"  # optional, below templates/ of the repository of this file
 api_key_file = "~/.config/llama-server/api-key"
 port = 8090                                  # host port, on 127.0.0.1 only
 gtt_max_used_mib = 12288                     # optional, see server-control.md
@@ -60,6 +60,18 @@ args = { --spec-type = "draft-mtp", --spec-draft-n-max = 3 }
 A model file that has its MTP layer inside (for example, by report, Qwen3.8-27B of unsloth) needs no draft file. Then put the flags in `[server.args]`: `--spec-type = "draft-mtp"`, `--spec-draft-n-max = 2`. `[server.draft]` is only for a separate draft file: without `model_file` the harness ignores its `args`.
 
 The harness sets these flags itself, and they are not permitted in `args`: `--host 0.0.0.0 --port 8080 --api-key-file /run/api-key -m /models/<model_file> --alias <model> -c <context_tokens>`, `--chat-template-file /run/chat-template.jinja` (with `chat_template`) and `-md /models/<draft model_file>` (with a draft model). `args` is a table and not a list, so a variant file can change one flag.
+
+The harness looks for `chat_template` in the parent directory of the directory of the configuration file. For `configs/x.toml` this is the repository of the file. With a base file, the location of the variant counts, not the location of the base.
+
+## Configuration of a server in another repository
+
+A server that you use each day can keep its configuration file and its chat template in its own repository, in the same format. Then the evaluation and the server use one file, and a test cannot use other settings than the server:
+
+```sh
+just run ~/dev/local-llm/llama-server/configs/qwen38.toml --tier full
+```
+
+The harness starts its own container from the file and uses the port of the file. Stop the server before the run. The `qwen38-*.toml` and `qwen4-*.toml` files in `configs/` stay as the record of earlier runs.
 
 ## Base and variants
 

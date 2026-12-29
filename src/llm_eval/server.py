@@ -387,19 +387,18 @@ class ManagedServer(ExternalServer):
         return self.info
 
     def _template(self) -> dict | None:
-        name = self.cfg.managed.chat_template
-        if not name:
+        path = self.cfg.managed.chat_template_file
+        if not path:
             return None
-        path = self.root / name
         if not path.is_file():
             raise ServerError(f"chat template {path} is missing")
-        return {"path": name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+        return {"path": self.cfg.managed.chat_template, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
     def _run_args(self) -> list[str]:
         m = self.cfg.managed
         volumes = [f"{m.models_dir}:/models:ro", f"{self.cfg.api_key_file}:/run/api-key:ro"]
-        if m.chat_template:
-            volumes.append(f"{self.root / m.chat_template}:/run/chat-template.jinja:ro")
+        if m.chat_template_file:
+            volumes.append(f"{m.chat_template_file}:/run/chat-template.jinja:ro")
         args = ["run", "-d", "--name", MANAGED_CONTAINER, "--label", SERVER_LABEL, *GPU_ARGS,
                 "-p", f"127.0.0.1:{m.port}:8080"]
         for volume in volumes:
